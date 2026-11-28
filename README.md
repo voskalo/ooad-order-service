@@ -13,21 +13,28 @@ land in **Mailpit**, a fake mail server with a web inbox.
 
 Ready for you, do not change: the interfaces, `Item`, `Mail`, `MailInfo`, `InMemoryMailSender`,
 `SmtpMailSender`. Every class you need to write has `TODO` in it, and the tests say exactly what is
-expected. **The lab is done when `mvn verify` is green locally and in GitHub Actions.**
+expected. The questions marked **Think about** are for exam preparation: nothing to submit, but expect
+them at the middle exam.
+
+**The lab is done when `mvn verify` is green locally and in GitHub Actions.**
 
 ## Getting started
 
 1. Click **Use this template → Create a new repository** (public, your own account).
-2. Run the tests and the demo:
+2. Clone it and open it in IntelliJ IDEA (or any IDE with Maven).
+3. Run the tests. All of them fail at first: that is your to-do list.
 
-```bash
-docker compose run --rm test   # all tests, including SmtpMailSenderIT that sends a letter to Mailpit
-docker compose up --build app  # the demo: an order and two letters; then open http://localhost:8025
-```
+| Command | What it does | Needs |
+|---|---|---|
+| `make test` | run the tests locally (`./mvnw verify`) | Java 21+ (Maven comes with `./mvnw`) |
+| `make run` | run the demo locally; the letters appear in Mailpit, http://localhost:8025 | Java 21+, Docker |
+| `make docker-test` | all tests in containers, with Mailpit | Docker only |
+| `make docker-run` | the demo with Mailpit in containers; then open http://localhost:8025 | Docker only |
+| `make test-smtp` | all tests locally, including the SMTP test (starts Mailpit in Docker) | Java 21+, Docker |
+| `make clean` | remove `target/` and stop the containers | |
 
-With Java 21 and Maven installed, `mvn verify` runs the unit tests; the SMTP test is skipped unless
-`MAILPIT_URL` is set (start Mailpit with `docker compose up -d mailpit`, then
-`SMTP_HOST=localhost MAILPIT_URL=http://localhost:8025 mvn verify`).
+`make help` lists everything. On Windows without `make`, run the commands from the `Makefile`
+by hand (`mvnw.cmd verify`, `docker compose run --rm test`).
 
 ### Sending to a real mailbox
 
@@ -38,7 +45,7 @@ With Java 21 and Maven installed, `mvn verify` runs the unit tests; the SMTP tes
 ```bash
 SMTP_HOST=smtp.gmail.com SMTP_PORT=587 SMTP_STARTTLS=true \
 SMTP_USER=you@gmail.com SMTP_PASSWORD='app password' MAIL_FROM=you@gmail.com \
-java -jar target/order-service-1.0.0.jar
+make build && java -jar target/order-service-1.0.0.jar
 ```
 
 Mailjet, Brevo or SendGrid work the same way through their SMTP relay. **Never commit passwords:**
@@ -46,7 +53,7 @@ keep them in environment variables or in GitHub Secrets.
 
 ## Part 1. Strategy: payment and delivery
 
-![Decorator and Strategy](docs/diagram.png)
+![Strategy](docs/strategy.png)
 
 * `CreditCardPaymentStrategy(cardNumber)`: 16 digits (spaces allowed) that pass the
   [Luhn check](https://en.wikipedia.org/wiki/Luhn_algorithm); `pay(amount)` returns `false` for a
@@ -59,19 +66,25 @@ keep them in environment variables or in GitHub Secrets.
   Without both strategies, or with no items, it throws `IllegalStateException`. A declined payment
   sets `PAYMENT_FAILED` and returns `false`; otherwise the status becomes `PAID`, then `SHIPPED`.
 
-Questions: how does `Order` know which payment it uses? What would the code look like with
+**Think about** (exam preparation, nothing to submit): how does `Order` know which payment it uses? What would the code look like with
 `if (paymentType.equals("card")) ... else if ...`, and what happens when Apple Pay is added?
 
 ## Part 2. Observer: tell everyone who cares
+
+![Observer](docs/observer.png)
 
 `Order.subscribe(observer)` / `unsubscribe(observer)`. On every status change, each subscribed
 `OrderObserver` gets `update(order, status)`, in order: `PAID`, then `SHIPPED`.
 `EmailOrderNotifier(client, sender)` is an observer that e-mails `"Order #<id>: <STATUS>"`.
 
-Questions: the order does not know that e-mails exist. Why is that good? Add an observer of your
-own (a log line, an SMS stub, a Telegram bot) without changing `Order`.
+Add an observer of your own (a log line, an SMS stub, a Telegram bot) without changing `Order`.
+
+**Think about** (exam preparation, nothing to submit): the order does not know that e-mails exist.
+Why is that good?
 
 ## Part 3. Letters: one strategy per kind of letter
+
+![Strategy for letters](docs/mail.png)
 
 * `Client(name, age, sex, email)`: the `id` is assigned automatically, in order, from 0.
 * `MailTemplate.greeting(client)`: `"Hi Taras!"` under 18, otherwise `"Dear Mr. Taras,"` /
@@ -89,6 +102,4 @@ The link to your repository goes into Moodle together with the Python project (`
 The last commit before the deadline is graded:
 
 * all the tests pass in **GitHub Actions** (green check), including `SmtpMailSenderIT`;
-* you did not change the given tests (you may add your own);
-* `ANSWERS.md` with short answers to the questions above, and a screenshot of your letters in
-  Mailpit (`docs/mailpit.png`).
+* you did not change the given tests (you may add your own).
