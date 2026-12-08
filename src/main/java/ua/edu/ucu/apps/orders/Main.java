@@ -11,6 +11,7 @@ import ua.edu.ucu.apps.orders.mail.MailTemplates;
 import ua.edu.ucu.apps.orders.mail.Sex;
 import ua.edu.ucu.apps.orders.mail.SmtpMailSender;
 import ua.edu.ucu.apps.orders.order.Item;
+import ua.edu.ucu.apps.orders.order.LoggingOrderObserver;
 import ua.edu.ucu.apps.orders.order.Order;
 import ua.edu.ucu.apps.orders.payment.CreditCardPaymentStrategy;
 
@@ -30,6 +31,7 @@ public final class Main {
         order.setPaymentStrategy(new CreditCardPaymentStrategy("4111 1111 1111 1111"));
         order.setDeliveryStrategy(new DhlDeliveryStrategy());
         order.subscribe(new EmailOrderNotifier(olena, sender));
+        order.subscribe(new LoggingOrderObserver());
         System.out.println("Order processed: " + order.processOrder() + ", " + order.getTrackingNote());
 
         MailBox box = new MailBox(new MailTemplates(), sender);
