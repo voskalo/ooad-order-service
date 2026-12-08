@@ -1,12 +1,14 @@
 package ua.edu.ucu.apps.orders.delivery;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import ua.edu.ucu.apps.orders.order.Item;
 
-/** TODO: return a tracking note that starts with "Ukrposhta". */
+/** Delivers by Ukrposhta. */
 public class PostDeliveryStrategy implements Delivery {
     @Override
     public String deliver(List<Item> items) {
-        throw new UnsupportedOperationException("TODO");
+        long tracking = ThreadLocalRandom.current().nextLong(100_000_000L, 1_000_000_000L);
+        return "Ukrposhta: " + items.size() + " item(s), tracking RR" + tracking + "UA";
     }
 }
